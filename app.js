@@ -7,6 +7,8 @@ var cookieParser = require('cookie-parser');
 var session = require('express-session');
 var csrf = require('csurf');
 var passport = require('passport');
+var indexRouter = require('./routes/index');
+var authRouter = require('./routes/auth');
 var logger = require('morgan');
 
 // pass the session to the connect sqlite3 module
@@ -22,6 +24,22 @@ var app = express();
 app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'ejs');
 
+app.use('/', indexRouter);
+app.use(express.static(path.join(__dirname, 'public')));
+app.use(session({
+  secret: 'keyboard cat',
+  resave: false,
+  saveUninitialized: false,
+  store: new SQLiteStore({ db: 'sessions.db', dir: './var/db' })
+}));
+app.use(session({
+  secret: 'keyboard cat',
+  resave: false,
+  saveUninitialized: false,
+  store: new SQLiteStore({ db: 'sessions.db', dir: './var/db' })
+}));
+app.use(passport.authenticate('session'));
+app.use('/', authRouter);n
 app.locals.pluralize = require('pluralize');
 
 app.use(logger('dev'));
@@ -43,6 +61,10 @@ app.use(function(req, res, next) {
   res.locals.hasMessages = !! msgs.length;
   req.session.messages = [];
   next();
+  router.get('/oauth2/redirect/facebook', passport.authenticate('facebook', {
+    successRedirect: '/',
+    failureRedirect: '/login'
+  }));
 });
 app.use(function(req, res, next) {
   res.locals.csrfToken = req.csrfToken();
